@@ -14,6 +14,8 @@
   const modeBtn = document.getElementById('mode-btn');
   const muteBtn = document.getElementById('mute-btn');
   const tipsBtn = document.getElementById('tips-btn');
+  const returnsCountEl = document.getElementById('returns-count');
+  const accuracyPctEl = document.getElementById('accuracy-pct');
 
   // --- Audio (Web Audio API synth for crisp ping-pong sounds) ---
   let audioCtx = null;
@@ -113,6 +115,8 @@
   let serveDir = 1; // 1 = towards P2, -1 = towards P1
   let pointTimer = 0;
   let rallyCount = 0;
+  let returnsMade = 0;
+  let returnsMissed = 0;
 
   // Subtle visual FX
   const bounceRings = [];
@@ -185,6 +189,10 @@
     p2ScoreEl.textContent = scoreP2;
     p2LabelEl.textContent = twoPlayer ? 'PLAYER 2' : 'CPU';
     modeBtn.textContent = twoPlayer ? '2P Local' : '1P vs CPU';
+    const totalAttempts = returnsMade + returnsMissed;
+    const accuracy = totalAttempts === 0 ? 100 : Math.round((returnsMade / totalAttempts) * 100);
+    returnsCountEl.textContent = returnsMade;
+    accuracyPctEl.textContent = `${accuracy}%`;
   }
 
   function setStatus(text) {
@@ -237,6 +245,8 @@
     ensureAudio();
     scoreP1 = 0;
     scoreP2 = 0;
+    returnsMade = 0;
+    returnsMissed = 0;
     p1.y = TABLE_H / 2;
     p2.y = TABLE_H / 2;
     p1.vy = 0;
@@ -254,6 +264,8 @@
   function resetToMenu() {
     scoreP1 = 0;
     scoreP2 = 0;
+    returnsMade = 0;
+    returnsMissed = 0;
     p1.y = TABLE_H / 2;
     p2.y = TABLE_H / 2;
     resetBall(-1);
@@ -321,6 +333,7 @@
       setStatus('Point: Player!');
     } else {
       scoreP2++;
+      returnsMissed++;
       serveDir = 1;
       sfx.score(false);
       setStatus(twoPlayer ? 'Point: Player 2!' : 'Point: CPU');
@@ -420,6 +433,10 @@
       const bounceAngle = rel * 0.72 + spinInfluence;
 
       rallyCount++;
+      if (isLeft) {
+        returnsMade++;
+        updateHud();
+      }
       const rallyBase = Math.min(680, 440 + rallyCount * 16);
       const shot = pickShotSpeed(rallyBase);
       ball.speed = shot.speed;
