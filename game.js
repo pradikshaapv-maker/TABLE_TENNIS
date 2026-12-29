@@ -229,9 +229,10 @@
     ball.y = TABLE_H / 2;
     ball.z = 26;
     const isL2 = !twoPlayer && currentLevel === 2;
-    ball.minSpeed = isL2 ? 420 : 310;
-    ball.maxSpeed = isL2 ? 980 : 860;
-    const shot = pickShotSpeed(isL2 ? 560 : 430);
+    const progressBoost = !twoPlayer ? Math.min(180, returnsMade * (isL2 ? 14 : 10)) : 0;
+    ball.minSpeed = (isL2 ? 420 : 310) + progressBoost * 0.45;
+    ball.maxSpeed = isL2 ? 1040 : 900;
+    const shot = pickShotSpeed((isL2 ? 560 : 430) + progressBoost);
     ball.speed = shot.speed;
     ball.pace = shot.pace;
     const angle = (Math.random() * (isL2 ? 0.6 : 0.44) - (isL2 ? 0.3 : 0.22));
@@ -494,9 +495,10 @@
         }
       }
       const isL2 = !twoPlayer && currentLevel === 2;
+      const progressBoost = !twoPlayer ? Math.min(180, returnsMade * (isL2 ? 14 : 10)) : 0;
       const rallyBase = isL2
-        ? Math.min(820, 560 + rallyCount * 22)
-        : Math.min(680, 440 + rallyCount * 16);
+        ? Math.min(920, 560 + progressBoost + rallyCount * 28)
+        : Math.min(780, 440 + progressBoost + rallyCount * 22);
       const shot = pickShotSpeed(rallyBase);
       ball.speed = shot.speed;
       ball.pace = shot.pace;
