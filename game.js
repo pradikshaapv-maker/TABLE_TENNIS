@@ -13,6 +13,7 @@
   const resetBtn = document.getElementById('reset-btn');
   const modeBtn = document.getElementById('mode-btn');
   const muteBtn = document.getElementById('mute-btn');
+  const musicBtn = document.getElementById('music-btn');
   const tipsBtn = document.getElementById('tips-btn');
   const returnsCountEl = document.getElementById('returns-count');
   const accuracyPctEl = document.getElementById('accuracy-pct');
@@ -23,9 +24,54 @@
   const rallyScoreEl = document.getElementById('rally-score');
   const rallyCountEl = document.getElementById('rally-count');
 
-  // --- Audio (Web Audio API synth for crisp ping-pong sounds) ---
+  // --- Audio (Web Audio API synth for crisp ping-pong sounds + ambient music) ---
   let audioCtx = null;
   let muted = false;
+  let musicEnabled = true;
+  let musicInterval = null;
+  let musicStep = 0;
+
+  function startMusic() {
+    if (musicInterval || !musicEnabled || !audioCtx) return;
+    const bassNotes = [130.81, 146.83, 164.81, 146.83]; // C3, D3, E3, D3
+    const leadNotes = [523.25, 659.25, 587.33, 783.99, 659.25, 523.25, 587.33, 493.88];
+    musicInterval = setInterval(() => {
+      if (!musicEnabled || !audioCtx || state !== 'playing') return;
+      const now = audioCtx.currentTime;
+      // Soft rhythmic bass pulse on even steps
+      if (musicStep % 2 === 0) {
+        const bOsc = audioCtx.createOscillator();
+        const bGain = audioCtx.createGain();
+        bOsc.type = 'sine';
+        bOsc.frequency.setValueAtTime(bassNotes[(musicStep / 2) % bassNotes.length], now);
+        bGain.gain.setValueAtTime(0.032, now);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        bOsc.connect(bGain);
+        bGain.connect(audioCtx.destination);
+        bOsc.start(now);
+        bOsc.stop(now + 0.3);
+      }
+      // Light upbeat sports arpeggio
+      const lOsc = audioCtx.createOscillator();
+      const lGain = audioCtx.createGain();
+      lOsc.type = 'triangle';
+      lOsc.frequency.setValueAtTime(leadNotes[musicStep % leadNotes.length], now);
+      lGain.gain.setValueAtTime(0.016, now);
+      lGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      lOsc.connect(lGain);
+      lGain.connect(audioCtx.destination);
+      lOsc.start(now);
+      lOsc.stop(now + 0.18);
+      musicStep++;
+    }, 240);
+  }
+
+  function stopMusic() {
+    if (musicInterval) {
+      clearInterval(musicInterval);
+      musicInterval = null;
+    }
+  }
 
   function ensureAudio() {
     if (!audioCtx) {
@@ -35,6 +81,7 @@
     if (audioCtx && audioCtx.state === 'suspended') {
       audioCtx.resume();
     }
+    if (musicEnabled) startMusic();
   }
 
   function playTone(freq, duration, type = 'sine', volume = 0.08, endFreq = null) {
@@ -1063,6 +1110,17 @@
   muteBtn.addEventListener('click', () => {
     muted = !muted;
     muteBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  musicBtn.addEventListener('click', () => {
+    ensureAudio();
+    musicEnabled = !musicEnabled;
+    musicBtn.textContent = musicEnabled ? '🎵' : '🚫';
+    if (musicEnabled) {
+      startMusic();
+    } else {
+      stopMusic();
+    }
   });
 
   tipsBtn.addEventListener('click', () => {
