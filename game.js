@@ -23,6 +23,9 @@
   const bestStreakEl = document.getElementById('best-streak');
   const rallyScoreEl = document.getElementById('rally-score');
   const rallyCountEl = document.getElementById('rally-count');
+  const livesDisplayEl = document.getElementById('lives-display');
+  const livesWrapEl = document.getElementById('lives-wrap');
+  const livesSepEl = document.getElementById('lives-sep');
 
   // --- Audio (Web Audio API synth for crisp ping-pong sounds + ambient music) ---
   let audioCtx = null;
@@ -133,6 +136,7 @@
   const WIN_SCORE = 11;
   const TRAINING_TARGET_RETURNS = 10;
   const LEVEL2_TARGET_RETURNS = 15;
+  const MAX_LIVES = 3;
 
   // Derived screen transform
   let view = {
@@ -176,6 +180,7 @@
   let returnsMissed = 0;
   let comboStreak = 0;
   let bestStreak = 0;
+  let lives = MAX_LIVES;
 
   // Subtle visual FX
   const bounceRings = [];
@@ -265,6 +270,9 @@
     bestStreakEl.textContent = `(Best ${bestStreak})`;
     rallyScoreEl.textContent = totalPoints;
     rallyCountEl.textContent = rallyCount;
+    livesWrapEl.style.display = twoPlayer ? 'none' : 'inline';
+    livesSepEl.style.display = twoPlayer ? 'none' : 'inline';
+    livesDisplayEl.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, MAX_LIVES - lives));
   }
 
   function setStatus(text) {
@@ -332,6 +340,7 @@
     totalPoints = 0;
     comboStreak = 0;
     bestStreak = 0;
+    lives = MAX_LIVES;
     p1.y = TABLE_H / 2;
     p2.y = TABLE_H / 2;
     p1.vy = 0;
@@ -355,6 +364,7 @@
     totalPoints = 0;
     comboStreak = 0;
     bestStreak = 0;
+    lives = MAX_LIVES;
     p1.y = TABLE_H / 2;
     p2.y = TABLE_H / 2;
     resetBall(-1);
@@ -427,11 +437,26 @@
       scoreP2++;
       returnsMissed++;
       comboStreak = 0;
+      if (!twoPlayer) {
+        lives = Math.max(0, lives - 1);
+      }
       serveDir = 1;
       sfx.score(false);
-      setStatus(twoPlayer ? 'Point: Player 2!' : 'Point: CPU');
+      setStatus(!twoPlayer ? `Missed! ${lives} ${lives === 1 ? 'life' : 'lives'} left` : 'Point: Player 2!');
     }
     updateHud();
+    if (!twoPlayer && lives <= 0) {
+      const totalAttempts = returnsMade + returnsMissed;
+      const accuracy = totalAttempts === 0 ? 100 : Math.round((returnsMade / totalAttempts) * 100);
+      state = 'gameover';
+      setStatus('Out of lives — Challenge Over');
+      showOverlay(
+        'GAME OVER',
+        `Score: ${totalPoints} • Returns: ${returnsMade}/${getTargetReturns()} • Accuracy: ${accuracy}% • Best Streak: ${bestStreak}`,
+        'TRY AGAIN'
+      );
+      return;
+    }
     if (!checkWinner()) {
       state = 'point';
       pointTimer = 0.85;
