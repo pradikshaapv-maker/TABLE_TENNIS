@@ -123,6 +123,7 @@
   // Subtle visual FX
   const bounceRings = [];
   const hitSparks = [];
+  const floatingTexts = [];
 
   const paddleCfg = {
     w: 18,
@@ -257,6 +258,7 @@
     serveDir = -1; // Always serve the opening ball toward the player
     bounceRings.length = 0;
     hitSparks.length = 0;
+    floatingTexts.length = 0;
     resetBall(serveDir);
     updateHud();
     state = 'playing';
@@ -296,6 +298,9 @@
     bounceRings.push({ x, y, r: 4, maxR: 28, alpha: 0.7 });
   }
 
+  function spawnFloatingText(x, y, text, color = '#ffffff') {
+    floatingTexts.push({ x, y, text, color, life: 0.75, maxLife: 0.75 });
+  }
   function spawnHitSparks(x, y, color) {
     for (let i = 0; i < 6; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -506,6 +511,12 @@
 
       sfx.paddle(ball.speed / 440);
       spawnHitSparks(ball.x, ball.y, isLeft ? '#fca5a5' : '#fde68a');
+      p.hitPulse = 1;
+      if (isLeft) {
+        const tag = shot.pace === 'fast' ? 'FAST!' : (ball.spinType !== 'flat' ? ball.spinType.toUpperCase() : 'NICE!');
+        const tagColor = shot.pace === 'fast' ? '#fdba74' : ball.spinType === 'backspin' ? '#7dd3fc' : '#ffffff';
+        spawnFloatingText(p.x + 28, p.y - 26, `+1 ${tag}`, tagColor);
+      }
     }
   }
 
@@ -580,6 +591,8 @@
   }
 
   function updateFx(dt) {
+    p1.hitPulse = Math.max(0, (p1.hitPulse || 0) - dt * 5);
+    p2.hitPulse = Math.max(0, (p2.hitPulse || 0) - dt * 5);
     for (let i = bounceRings.length - 1; i >= 0; i--) {
       const r = bounceRings[i];
       r.r += 75 * dt;
@@ -592,6 +605,12 @@
       s.y += s.vy * dt;
       s.life -= dt;
       if (s.life <= 0) hitSparks.splice(i, 1);
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const f = floatingTexts[i];
+      f.y -= 34 * dt;
+      f.life -= dt;
+      if (f.life <= 0) floatingTexts.splice(i, 1);
     }
   }
 
@@ -611,6 +630,19 @@
   }
 
   function drawTable() {
+    // Subtle training progress bar along the top edge of the table (1P Training)
+    if (!twoPlayer) {
+      const pct = Math.min(1, returnsMade / TRAINING_TARGET_RETURNS);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      drawRoundedRect(0, -14, TABLE_W, 5, 3);
+      ctx.fill();
+      if (pct > 0) {
+        ctx.fillStyle = pct >= 1 ? '#22c55e' : '#38bdf8';
+        drawRoundedRect(0, -14, TABLE_W * pct, 5, 3);
+        ctx.fill();
+      }
+    }
+
     // Grounded arena shadow under the table
     ctx.save();
     ctx.fillStyle = 'rgba(2, 6, 16, 0.55)';
@@ -701,6 +733,13 @@
     const h = paddleCfg.h;
 
     ctx.save();
+    ctx.save();
+    // Brief subtle hit-pulse scale when striking the ball
+    const pulse = 1 + (p.hitPulse || 0) * 0.12;
+    ctx.translate(x, y);
+    ctx.scale(pulse, pulse);
+    ctx.translate(-x, -y);
+
     // Drop shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
     drawRoundedRect(x - w / 2 + 5, y - h / 2 + 7, w, h, w / 2);
@@ -806,6 +845,20 @@
     }
   }
 
+  function drawFloatingTexts() {
+    ctx.save();
+    ctx.font = '800 15px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    for (const f of floatingTexts) {
+      ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+      ctx.fillText(f.text, f.x + 1, f.y + 1);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.restore();
+  }
+
   function render() {
     ctx.clearRect(0, 0, view.w, view.h);
 
@@ -817,6 +870,7 @@
     drawPaddle(p1);
     drawPaddle(p2);
     drawBall();
+    drawFloatingTexts();
 
     ctx.restore();
   }
