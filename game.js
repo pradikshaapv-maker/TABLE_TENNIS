@@ -156,7 +156,9 @@
     minSpeed: 310,
     maxSpeed: 860,
     pace: 'normal', // 'slow' | 'normal' | 'fast'
-    spin: 0,        // lateral curve acceleration (topspin/sidespin)
+    spin: 0,        // lateral curve acceleration (sidespin)
+    spinZ: 0,       // vertical curve acceleration (topspin dip / backspin float)
+    spinType: 'flat', // 'flat' | 'topspin' | 'backspin' | 'sidespin'
     spinAngle: 0,   // visual rotation angle for seam indicator
     trail: [],
   };
@@ -210,8 +212,21 @@
     ball.vx = Math.cos(angle) * ball.speed * dir;
     ball.vy = Math.sin(angle) * ball.speed;
     ball.vz = shot.pace === 'slow' ? 210 : (shot.pace === 'fast' ? 165 : 185);
-    // Add a gentle initial curve on serves
-    ball.spin = (Math.random() - 0.5) * 180;
+    // Add a varied initial spin direction on serves
+    const serveRoll = Math.random();
+    if (serveRoll < 0.35) {
+      ball.spinType = 'topspin';
+      ball.spin = (Math.random() - 0.5) * 90;
+      ball.spinZ = -180;
+    } else if (serveRoll < 0.65) {
+      ball.spinType = 'backspin';
+      ball.spin = (Math.random() - 0.5) * 90;
+      ball.spinZ = 160;
+    } else {
+      ball.spinType = 'sidespin';
+      ball.spin = (Math.random() < 0.5 ? -1 : 1) * (170 + Math.random() * 110);
+      ball.spinZ = 0;
+    }
     ball.spinAngle = 0;
     ball.trail = [];
     rallyCount = 0;
@@ -408,21 +423,37 @@
       const shot = pickShotSpeed(rallyBase);
       ball.speed = shot.speed;
       ball.pace = shot.pace;
-      setStatus(
-        shot.pace === 'fast'
-          ? 'Fast shot! Quick return'
-          : shot.pace === 'slow'
-            ? 'Slow shot — time your hit'
-            : 'Live rally'
-      );
-
+      // Impart realistic spin direction (sidespin, topspin, or backspin)
       const dir = isLeft ? 1 : -1;
       ball.vx = Math.cos(bounceAngle) * ball.speed * dir;
       ball.vy = Math.sin(bounceAngle) * ball.speed;
 
-      // Impart basic spin from paddle movement + off-center contact
-      const rawSpin = p.vy * 0.52 + rel * 110;
-      ball.spin = Math.max(-280, Math.min(280, rawSpin));
+      const rawSpin = p.vy * 0.58 + rel * 130;
+      ball.spin = Math.max(-320, Math.min(320, rawSpin));
+
+      if (Math.abs(p.vy) > 190) {
+        ball.spinType = 'sidespin';
+        ball.spinZ = -60;
+      } else if (rel > 0.25) {
+        ball.spinType = 'topspin';
+        ball.spinZ = -210; // dips faster, sharper forward kick
+      } else if (rel < -0.25) {
+        ball.spinType = 'backspin';
+        ball.spinZ = 175;  // floats longer, softer bounce
+      } else {
+        ball.spinType = 'flat';
+        ball.spinZ = 0;
+      }
+
+      const paceLabel = shot.pace === 'fast' ? 'Fast' : shot.pace === 'slow' ? 'Slow' : 'Normal';
+      const spinLabel = ball.spinType === 'sidespin'
+        ? (ball.spin < 0 ? 'Curve Up' : 'Curve Down')
+        : ball.spinType === 'topspin'
+          ? 'Topspin'
+          : ball.spinType === 'backspin'
+            ? 'Backspin'
+            : 'Flat';
+      setStatus(`${paceLabel} shot • ${spinLabel}`);
 
       // Give the ball a crisp upward arc over the net (higher on slow lobs)
       ball.vz = shot.pace === 'slow' ? 270 : (shot.pace === 'fast' ? 205 : 235);
@@ -439,22 +470,26 @@
     if (ball.trail.length > 12) ball.trail.shift();
 
     const prevX = ball.x;
-    // Apply lateral spin curve while travelling
+    // Apply lateral sidespin & vertical topspin/backspin curve
     ball.vy += ball.spin * dt;
-    ball.spin *= Math.max(0, 1 - dt * 0.45);
-    ball.spinAngle += (ball.spin * 0.04 + 2) * dt;
+    ball.spin *= Math.max(0, 1 - dt * 0.42);
+    ball.spinAngle += (ball.spin * 0.045 + (ball.spinZ < 0 ? 4 : -2)) * dt;
 
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
 
-    // Realistic gravity & lively ping-pong bounce on the table surface
-    ball.vz -= 820 * dt;
+    // Realistic gravity + topspin dip / backspin float
+    ball.vz += (-820 + ball.spinZ) * dt;
     ball.z += ball.vz * dt;
     if (ball.z <= 0) {
       ball.z = 0;
       if (Math.abs(ball.vz) > 65) {
-        ball.vz = -ball.vz * 0.78;
-        ball.spin *= 0.85;
+        // Spin alters bounce height & lateral angle on contact with the table
+        const restitution = ball.spinType === 'topspin' ? 0.72 : ball.spinType === 'backspin' ? 0.84 : 0.78;
+        ball.vz = -ball.vz * restitution;
+        ball.vy += ball.spin * 0.14;
+        ball.spin *= 0.82;
+        ball.spinZ *= 0.75;
         sfx.bounce();
         spawnBounceRing(ball.x, ball.y);
       } else {
@@ -683,15 +718,19 @@
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Subtle spinning seam line when ball has spin
-    if (Math.abs(ball.spin) > 40) {
+    // Subtle spinning seam line tinted by spin direction
+    if (Math.abs(ball.spin) > 35 || Math.abs(ball.spinZ) > 60) {
       ctx.save();
       ctx.translate(ball.x, visualY);
       ctx.rotate(ball.spinAngle);
       ctx.beginPath();
-      ctx.arc(0, 0, visualR * 0.72, -0.7, 0.7);
-      ctx.strokeStyle = 'rgba(220, 120, 40, 0.45)';
-      ctx.lineWidth = 1.6;
+      ctx.arc(0, 0, visualR * 0.72, -0.75, 0.75);
+      ctx.strokeStyle = ball.spinType === 'topspin'
+        ? 'rgba(239, 68, 68, 0.65)'
+        : ball.spinType === 'backspin'
+          ? 'rgba(56, 189, 248, 0.65)'
+          : 'rgba(234, 179, 8, 0.65)';
+      ctx.lineWidth = 1.8;
       ctx.stroke();
       ctx.restore();
     }
