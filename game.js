@@ -365,6 +365,10 @@
 
     if (p1Dir !== 0) {
       pointerActive = false;
+      // Snappier reversal when switching keyboard direction
+      if (Math.sign(p1.vy) !== 0 && Math.sign(p1.vy) !== p1Dir) {
+        p1.vy *= 0.35;
+      }
       p1.vy += p1Dir * paddleCfg.accel * dt;
       p1.vy = Math.max(-paddleCfg.speed, Math.min(paddleCfg.speed, p1.vy));
       p1.y += p1.vy * dt;
@@ -413,24 +417,31 @@
     clampPaddle(p2);
   }
 
-  function handlePaddleCollision(p, isLeft, prevX) {
+  function handlePaddleCollision(p, isLeft, prevX, prevY) {
     const halfW = paddleCfg.w / 2;
     const halfH = paddleCfg.h / 2;
-    // Slight vertical padding makes fast edge returns feel fair and responsive
     const padY = 4;
 
-    const hitX = isLeft
-      ? (ball.vx < 0 && (prevX - ball.r >= p.x - halfW || ball.x - ball.r <= p.x + halfW) && ball.x - ball.r <= p.x + halfW && ball.x + ball.r >= p.x - halfW - 6)
-      : (ball.vx > 0 && (prevX + ball.r <= p.x + halfW || ball.x + ball.r >= p.x - halfW) && ball.x + ball.r >= p.x - halfW && ball.x - ball.r <= p.x + halfW + 6);
+    const faceX = isLeft ? p.x + halfW + ball.r : p.x - halfW - ball.r;
+    const crossedFace = isLeft
+      ? (ball.vx < 0 && prevX >= faceX - 8 && ball.x <= faceX)
+      : (ball.vx > 0 && prevX <= faceX + 8 && ball.x >= faceX);
 
-    if (hitX && ball.y + ball.r >= p.y - halfH - padY && ball.y - ball.r <= p.y + halfH + padY) {
-      // Push ball cleanly outside the paddle face
-      ball.x = isLeft ? p.x + halfW + ball.r : p.x - halfW - ball.r;
+    if (!crossedFace) return;
+
+    // Interpolate ball Y at the exact paddle face crossing for accurate hits
+    const dx = ball.x - prevX;
+    const t = Math.abs(dx) > 0.0001 ? Math.max(0, Math.min(1, (faceX - prevX) / dx)) : 1;
+    const impactY = prevY + (ball.y - prevY) * t;
+
+    if (impactY >= p.y - halfH - padY && impactY <= p.y + halfH + padY) {
+      ball.x = faceX;
+      ball.y = impactY;
 
       // Normalized hit offset (-1 top edge .. +1 bottom edge)
-      const rel = Math.max(-1, Math.min(1, (ball.y - p.y) / halfH));
-      const spinInfluence = Math.max(-0.32, Math.min(0.32, p.vy * 0.00055));
-      const bounceAngle = rel * 0.72 + spinInfluence;
+      const rel = Math.max(-1, Math.min(1, (impactY - p.y) / halfH));
+      const spinInfluence = Math.max(-0.28, Math.min(0.28, p.vy * 0.00048));
+      const bounceAngle = Math.max(-0.88, Math.min(0.88, rel * 0.7 + spinInfluence));
 
       rallyCount++;
       if (isLeft) {
@@ -488,24 +499,37 @@
     if (ball.trail.length > 12) ball.trail.shift();
 
     const prevX = ball.x;
-    // Apply lateral sidespin & vertical topspin/backspin curve
+    const prevY = ball.y;
+    // Apply lateral sidespin curve while keeping vertical velocity controlled
     ball.vy += ball.spin * dt;
-    ball.spin *= Math.max(0, 1 - dt * 0.42);
+    const maxVy = Math.max(260, ball.speed * 0.85);
+    ball.vy = Math.max(-maxVy, Math.min(maxVy, ball.vy));
+    ball.spin *= Math.max(0, 1 - dt * 0.48);
     ball.spinAngle += (ball.spin * 0.045 + (ball.spinZ < 0 ? 4 : -2)) * dt;
+
+    // Ensure minimum horizontal speed so rallies never stall vertically
+    const minVx = 240;
+    if (Math.abs(ball.vx) < minVx) {
+      ball.vx = Math.sign(ball.vx || 1) * minVx;
+    }
 
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
 
-    // Realistic gravity + topspin dip / backspin float
+    // Realistic gravity + topspin dip / backspin float (clamped height)
     ball.vz += (-820 + ball.spinZ) * dt;
     ball.z += ball.vz * dt;
+    if (ball.z > 70) {
+      ball.z = 70;
+      ball.vz = Math.min(ball.vz, 0);
+    }
     if (ball.z <= 0) {
       ball.z = 0;
       if (Math.abs(ball.vz) > 65) {
         // Spin alters bounce height & lateral angle on contact with the table
         const restitution = ball.spinType === 'topspin' ? 0.72 : ball.spinType === 'backspin' ? 0.84 : 0.78;
-        ball.vz = -ball.vz * restitution;
-        ball.vy += ball.spin * 0.14;
+        ball.vz = Math.min(340, -ball.vz * restitution);
+        ball.vy = Math.max(-maxVy, Math.min(maxVy, ball.vy + ball.spin * 0.12));
         ball.spin *= 0.82;
         ball.spinZ *= 0.75;
         sfx.bounce();
@@ -519,15 +543,17 @@
     if (ball.y - ball.r < 0) {
       ball.y = ball.r;
       ball.vy = Math.abs(ball.vy);
+      ball.spin *= -0.5;
       sfx.wall();
     } else if (ball.y + ball.r > TABLE_H) {
       ball.y = TABLE_H - ball.r;
       ball.vy = -Math.abs(ball.vy);
+      ball.spin *= -0.5;
       sfx.wall();
     }
 
-    handlePaddleCollision(p1, true, prevX);
-    handlePaddleCollision(p2, false, prevX);
+    handlePaddleCollision(p1, true, prevX, prevY);
+    handlePaddleCollision(p2, false, prevX, prevY);
 
     // Out of bounds -> Point
     if (ball.x < -36) {
