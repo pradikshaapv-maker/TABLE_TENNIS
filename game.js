@@ -547,12 +547,20 @@
       ball.vx = Math.cos(finalAngle) * ball.speed * dir;
       ball.vy = Math.sin(finalAngle) * ball.speed;
 
-      const spinMax = isL2 ? 420 : 320;
-      const randomSpinKick = isL2 ? (Math.random() - 0.5) * 190 : 0;
-      const rawSpin = p.vy * 0.58 + rel * 130 + randomSpinKick;
+      // Impart realistic spin direction & mixed spin combinations that intensify over time
+      const difficulty = (!twoPlayer ? returnsMade / getTargetReturns() : 0) + rallyCount * 0.08;
+      const spinMax = isL2 ? 460 : 350;
+      const randomSpinKick = (isL2 || difficulty > 0.45) ? (Math.random() - 0.5) * (isL2 ? 230 : 120) : 0;
+      const rawSpin = p.vy * 0.58 + rel * 135 + randomSpinKick;
       ball.spin = Math.max(-spinMax, Math.min(spinMax, rawSpin));
 
-      if (Math.abs(p.vy) > 190) {
+      // Mixed spin patterns unlock as rallies get longer or in Level 2
+      if (isL2 && Math.random() < Math.min(0.65, 0.25 + difficulty * 0.35)) {
+        const mixType = Math.random() < 0.5 ? 'topspin' : 'backspin';
+        ball.spinType = mixType;
+        ball.spinZ = mixType === 'topspin' ? -430 : 330;
+        ball.spin = (Math.random() < 0.5 ? -1 : 1) * (200 + Math.random() * 210);
+      } else if (Math.abs(p.vy) > 190) {
         ball.spinType = 'sidespin';
         ball.spinZ = -80;
       } else if (rel > 0.22) {
