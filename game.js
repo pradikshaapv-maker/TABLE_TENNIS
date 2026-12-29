@@ -235,7 +235,12 @@
     const shot = pickShotSpeed((isL2 ? 560 : 430) + progressBoost);
     ball.speed = shot.speed;
     ball.pace = shot.pace;
-    const angle = (Math.random() * (isL2 ? 0.6 : 0.44) - (isL2 ? 0.3 : 0.22));
+    // Random wide left/right trajectory so player must position accurately
+    const maxAngle = isL2 ? 0.72 : 0.56;
+    const minAngle = isL2 ? 0.14 : 0.08;
+    const angleMag = minAngle + Math.random() * (maxAngle - minAngle);
+    const angleSign = Math.random() < 0.5 ? -1 : 1;
+    const angle = angleMag * angleSign;
     ball.vx = Math.cos(angle) * ball.speed * dir;
     ball.vy = Math.sin(angle) * ball.speed;
     ball.vz = shot.pace === 'slow' ? 210 : (shot.pace === 'fast' ? 165 : 185);
@@ -504,8 +509,13 @@
       ball.pace = shot.pace;
       // Impart realistic spin direction (sidespin, topspin, or backspin)
       const dir = isLeft ? 1 : -1;
-      ball.vx = Math.cos(bounceAngle) * ball.speed * dir;
-      ball.vy = Math.sin(bounceAngle) * ball.speed;
+      // Add subtle random left/right trajectory spread on CPU returns so player must reposition
+      const cpuSpread = (!isLeft && !twoPlayer)
+        ? (Math.random() - 0.5) * (isL2 ? 0.58 : 0.38)
+        : 0;
+      const finalAngle = Math.max(-0.88, Math.min(0.88, bounceAngle + cpuSpread));
+      ball.vx = Math.cos(finalAngle) * ball.speed * dir;
+      ball.vy = Math.sin(finalAngle) * ball.speed;
 
       const spinMax = isL2 ? 420 : 320;
       const randomSpinKick = isL2 ? (Math.random() - 0.5) * 190 : 0;
