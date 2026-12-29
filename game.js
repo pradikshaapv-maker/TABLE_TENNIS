@@ -364,15 +364,18 @@
     clampPaddle(p2);
   }
 
-  function handlePaddleCollision(p, isLeft) {
+  function handlePaddleCollision(p, isLeft, prevX) {
     const halfW = paddleCfg.w / 2;
     const halfH = paddleCfg.h / 2;
-    const hitX = isLeft
-      ? (ball.x - ball.r <= p.x + halfW && ball.x + ball.r >= p.x - halfW && ball.vx < 0)
-      : (ball.x + ball.r >= p.x - halfW && ball.x - ball.r <= p.x + halfW && ball.vx > 0);
+    // Slight vertical padding makes fast edge returns feel fair and responsive
+    const padY = 4;
 
-    if (hitX && ball.y + ball.r >= p.y - halfH && ball.y - ball.r <= p.y + halfH) {
-      // Push ball outside paddle
+    const hitX = isLeft
+      ? (ball.vx < 0 && (prevX - ball.r >= p.x - halfW || ball.x - ball.r <= p.x + halfW) && ball.x - ball.r <= p.x + halfW && ball.x + ball.r >= p.x - halfW - 6)
+      : (ball.vx > 0 && (prevX + ball.r <= p.x + halfW || ball.x + ball.r >= p.x - halfW) && ball.x + ball.r >= p.x - halfW && ball.x - ball.r <= p.x + halfW + 6);
+
+    if (hitX && ball.y + ball.r >= p.y - halfH - padY && ball.y - ball.r <= p.y + halfH + padY) {
+      // Push ball cleanly outside the paddle face
       ball.x = isLeft ? p.x + halfW + ball.r : p.x - halfW - ball.r;
 
       // Normalized hit offset (-1 top edge .. +1 bottom edge)
@@ -401,6 +404,7 @@
     ball.trail.push({ x: ball.x, y: ball.y, z: ball.z });
     if (ball.trail.length > 12) ball.trail.shift();
 
+    const prevX = ball.x;
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
 
@@ -429,8 +433,8 @@
       sfx.wall();
     }
 
-    handlePaddleCollision(p1, true);
-    handlePaddleCollision(p2, false);
+    handlePaddleCollision(p1, true, prevX);
+    handlePaddleCollision(p2, false, prevX);
 
     // Out of bounds -> Point
     if (ball.x < -36) {
