@@ -153,9 +153,22 @@
     vz: 0,
     r: 10,
     speed: 440,
-    maxSpeed: 840,
+    minSpeed: 310,
+    maxSpeed: 860,
+    pace: 'normal', // 'slow' | 'normal' | 'fast'
     trail: [],
   };
+
+  function pickShotSpeed(baseSpeed = 440) {
+    const roll = Math.random();
+    if (roll < 0.3) {
+      return { pace: 'slow', speed: Math.max(ball.minSpeed, Math.round(baseSpeed * 0.72)) };
+    }
+    if (roll > 0.68) {
+      return { pace: 'fast', speed: Math.min(ball.maxSpeed, Math.round(baseSpeed * 1.32)) };
+    }
+    return { pace: 'normal', speed: Math.round(baseSpeed) };
+  }
 
   // Input state
   const keys = {};
@@ -188,11 +201,13 @@
     ball.x = TABLE_W / 2;
     ball.y = TABLE_H / 2;
     ball.z = 26;
-    ball.speed = 440;
+    const shot = pickShotSpeed(430);
+    ball.speed = shot.speed;
+    ball.pace = shot.pace;
     const angle = (Math.random() * 0.44 - 0.22); // slight vertical variation
     ball.vx = Math.cos(angle) * ball.speed * dir;
     ball.vy = Math.sin(angle) * ball.speed;
-    ball.vz = 185;
+    ball.vz = shot.pace === 'slow' ? 210 : (shot.pace === 'fast' ? 165 : 185);
     ball.trail = [];
     rallyCount = 0;
   }
@@ -384,14 +399,24 @@
       const bounceAngle = rel * 0.72 + spinInfluence;
 
       rallyCount++;
-      ball.speed = Math.min(ball.maxSpeed, ball.speed + 26);
+      const rallyBase = Math.min(680, 440 + rallyCount * 16);
+      const shot = pickShotSpeed(rallyBase);
+      ball.speed = shot.speed;
+      ball.pace = shot.pace;
+      setStatus(
+        shot.pace === 'fast'
+          ? 'Fast shot! Quick return'
+          : shot.pace === 'slow'
+            ? 'Slow shot — time your hit'
+            : 'Live rally'
+      );
 
       const dir = isLeft ? 1 : -1;
       ball.vx = Math.cos(bounceAngle) * ball.speed * dir;
       ball.vy = Math.sin(bounceAngle) * ball.speed;
 
-      // Give the ball a crisp upward arc over the net
-      ball.vz = 230 + Math.min(80, ball.speed * 0.08);
+      // Give the ball a crisp upward arc over the net (higher on slow lobs)
+      ball.vz = shot.pace === 'slow' ? 270 : (shot.pace === 'fast' ? 205 : 235);
       ball.z = Math.max(ball.z, 10);
 
       sfx.paddle(ball.speed / 440);
@@ -591,6 +616,13 @@
   }
 
   function drawBall() {
+    // Trail color subtly reflects shot pace (slow = cool blue, fast = warm orange)
+    const trailRgb = ball.pace === 'fast'
+      ? '255, 165, 80'
+      : ball.pace === 'slow'
+        ? '147, 197, 253'
+        : '255, 245, 215';
+
     // Trail
     for (let i = 0; i < ball.trail.length; i++) {
       const t = ball.trail[i];
@@ -598,7 +630,7 @@
       const drawY = t.y - t.z * 0.28;
       ctx.beginPath();
       ctx.arc(t.x, drawY, ball.r * (0.45 + frac * 0.5), 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 245, 215, ${frac * 0.22})`;
+      ctx.fillStyle = `rgba(${trailRgb}, ${frac * 0.28})`;
       ctx.fill();
     }
 
