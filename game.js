@@ -587,14 +587,14 @@
             setStatus('Level 1 Complete!');
             showOverlay(
               'LEVEL 1 COMPLETE!',
-              `You made ${returnsMade} returns with ${accuracy}% accuracy. Ready for Level 2?`,
+              `Final Score: ${totalPoints} • Returns: ${returnsMade} • Accuracy: ${accuracy}% • Best Streak: ${bestStreak}`,
               'START LEVEL 2'
             );
           } else {
             setStatus('Level 2 Complete!');
             showOverlay(
               'LEVEL 2 COMPLETE!',
-              `Amazing! ${returnsMade} returns with ${accuracy}% accuracy against faster spins!`,
+              `Final Score: ${totalPoints} • Returns: ${returnsMade} • Accuracy: ${accuracy}% • Best Streak: ${bestStreak}`,
               'RESTART LEVEL 2'
             );
           }
