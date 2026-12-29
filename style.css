@@ -176,6 +176,13 @@ body {
   transform: scale(0.96);
 }
 
+.pill-btn:disabled,
+.icon-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+}
+
 .pill-btn.secondary {
   color: var(--muted);
 }
