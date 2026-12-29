@@ -19,6 +19,7 @@
   const accuracyPctEl = document.getElementById('accuracy-pct');
   const targetLabelEl = document.getElementById('target-label');
   const levelBtn = document.getElementById('level-btn');
+  const pauseBtn = document.getElementById('pause-btn');
   const streakCountEl = document.getElementById('streak-count');
   const bestStreakEl = document.getElementById('best-streak');
   const rallyScoreEl = document.getElementById('rally-score');
@@ -273,6 +274,8 @@
     livesWrapEl.style.display = twoPlayer ? 'none' : 'inline';
     livesSepEl.style.display = twoPlayer ? 'none' : 'inline';
     livesDisplayEl.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, MAX_LIVES - lives));
+    pauseBtn.textContent = state === 'paused' ? 'Resume' : 'Pause';
+    pauseBtn.disabled = state === 'menu' || state === 'gameover';
   }
 
   function setStatus(text) {
@@ -378,11 +381,13 @@
     if (state === 'playing') {
       state = 'paused';
       setStatus('Paused');
+      updateHud();
       showOverlay('PAUSED', 'Press Space or click Resume to continue', 'RESUME');
     } else if (state === 'paused') {
       state = 'playing';
       hideOverlay();
       setStatus('Live rally');
+      updateHud();
     } else if (state === 'menu' || state === 'gameover') {
       startMatch();
     }
@@ -1121,7 +1126,14 @@
   });
 
   resetBtn.addEventListener('click', () => {
-    resetToMenu();
+    startMatch();
+  });
+
+  pauseBtn.addEventListener('click', () => {
+    ensureAudio();
+    if (state === 'playing' || state === 'paused') {
+      togglePause();
+    }
   });
 
   modeBtn.addEventListener('click', () => {
