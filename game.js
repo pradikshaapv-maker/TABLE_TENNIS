@@ -20,6 +20,8 @@
   const levelBtn = document.getElementById('level-btn');
   const streakCountEl = document.getElementById('streak-count');
   const bestStreakEl = document.getElementById('best-streak');
+  const rallyScoreEl = document.getElementById('rally-score');
+  const rallyCountEl = document.getElementById('rally-count');
 
   // --- Audio (Web Audio API synth for crisp ping-pong sounds) ---
   let audioCtx = null;
@@ -122,6 +124,7 @@
   let serveDir = 1; // 1 = towards P2, -1 = towards P1
   let pointTimer = 0;
   let rallyCount = 0;
+  let totalPoints = 0;
   let returnsMade = 0;
   let returnsMissed = 0;
   let comboStreak = 0;
@@ -213,6 +216,8 @@
     accuracyPctEl.textContent = `${accuracy}%`;
     streakCountEl.textContent = comboStreak >= 3 ? `${comboStreak} 🔥` : comboStreak;
     bestStreakEl.textContent = `(Best ${bestStreak})`;
+    rallyScoreEl.textContent = totalPoints;
+    rallyCountEl.textContent = rallyCount;
   }
 
   function setStatus(text) {
@@ -277,6 +282,7 @@
     scoreP2 = 0;
     returnsMade = 0;
     returnsMissed = 0;
+    totalPoints = 0;
     comboStreak = 0;
     bestStreak = 0;
     p1.y = TABLE_H / 2;
@@ -299,6 +305,7 @@
     scoreP2 = 0;
     returnsMade = 0;
     returnsMissed = 0;
+    totalPoints = 0;
     comboStreak = 0;
     bestStreak = 0;
     p1.y = TABLE_H / 2;
@@ -486,6 +493,7 @@
       if (isLeft) {
         returnsMade++;
         comboStreak++;
+        totalPoints += 10 + (comboStreak - 1) * 5;
         if (comboStreak > bestStreak) bestStreak = comboStreak;
         if (comboStreak === 3 || comboStreak === 5 || comboStreak === 8 || comboStreak === 10) {
           playTone(660, 0.08, 'triangle', 0.09, 990);
