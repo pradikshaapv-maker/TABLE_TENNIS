@@ -17,6 +17,7 @@
   const returnsCountEl = document.getElementById('returns-count');
   const accuracyPctEl = document.getElementById('accuracy-pct');
   const targetLabelEl = document.getElementById('target-label');
+  const levelBtn = document.getElementById('level-btn');
 
   // --- Audio (Web Audio API synth for crisp ping-pong sounds) ---
   let audioCtx = null;
@@ -80,6 +81,7 @@
   const TABLE_H = 500;
   const WIN_SCORE = 11;
   const TRAINING_TARGET_RETURNS = 10;
+  const LEVEL2_TARGET_RETURNS = 15;
 
   // Derived screen transform
   let view = {
@@ -111,6 +113,7 @@
 
   // --- Game State ---
   let twoPlayer = false;
+  let currentLevel = 1; // 1 = Training, 2 = Pro Challenge
   let state = 'menu'; // 'menu' | 'playing' | 'paused' | 'point' | 'gameover'
   let scoreP1 = 0;
   let scoreP2 = 0;
@@ -187,15 +190,22 @@
   let pointerActive = false;
   let pointerY = TABLE_H / 2;
 
+  function getTargetReturns() {
+    return currentLevel === 2 ? LEVEL2_TARGET_RETURNS : TRAINING_TARGET_RETURNS;
+  }
+
   function updateHud() {
     p1ScoreEl.textContent = scoreP1;
     p2ScoreEl.textContent = scoreP2;
     p2LabelEl.textContent = twoPlayer ? 'PLAYER 2' : 'CPU';
     modeBtn.textContent = twoPlayer ? '2P Local' : '1P Training';
-    targetLabelEl.textContent = twoPlayer ? 'FIRST TO 11' : `LVL 1 • ${TRAINING_TARGET_RETURNS} RETURNS`;
+    levelBtn.textContent = `Level ${currentLevel}`;
+    levelBtn.style.display = twoPlayer ? 'none' : 'inline-flex';
+    const target = getTargetReturns();
+    targetLabelEl.textContent = twoPlayer ? 'FIRST TO 11' : `LVL ${currentLevel} • ${target} RETURNS`;
     const totalAttempts = returnsMade + returnsMissed;
     const accuracy = totalAttempts === 0 ? 100 : Math.round((returnsMade / totalAttempts) * 100);
-    returnsCountEl.textContent = twoPlayer ? returnsMade : `${returnsMade}/${TRAINING_TARGET_RETURNS}`;
+    returnsCountEl.textContent = twoPlayer ? returnsMade : `${returnsMade}/${target}`;
     accuracyPctEl.textContent = `${accuracy}%`;
   }
 
@@ -218,27 +228,31 @@
     ball.x = TABLE_W / 2;
     ball.y = TABLE_H / 2;
     ball.z = 26;
-    const shot = pickShotSpeed(430);
+    const isL2 = !twoPlayer && currentLevel === 2;
+    ball.minSpeed = isL2 ? 420 : 310;
+    ball.maxSpeed = isL2 ? 980 : 860;
+    const shot = pickShotSpeed(isL2 ? 560 : 430);
     ball.speed = shot.speed;
     ball.pace = shot.pace;
-    const angle = (Math.random() * 0.44 - 0.22); // slight vertical variation
+    const angle = (Math.random() * (isL2 ? 0.6 : 0.44) - (isL2 ? 0.3 : 0.22));
     ball.vx = Math.cos(angle) * ball.speed * dir;
     ball.vy = Math.sin(angle) * ball.speed;
     ball.vz = shot.pace === 'slow' ? 210 : (shot.pace === 'fast' ? 165 : 185);
-    // Add a varied initial spin direction on serves
+    // Add a varied initial spin direction on serves (stronger in Level 2)
     const serveRoll = Math.random();
+    const spinBoost = isL2 ? 1.45 : 1;
     if (serveRoll < 0.35) {
       ball.spinType = 'topspin';
-      ball.spin = (Math.random() - 0.5) * 90;
-      ball.spinZ = -180;
+      ball.spin = (Math.random() - 0.5) * 90 * spinBoost;
+      ball.spinZ = -180 * spinBoost;
     } else if (serveRoll < 0.65) {
       ball.spinType = 'backspin';
-      ball.spin = (Math.random() - 0.5) * 90;
-      ball.spinZ = 160;
+      ball.spin = (Math.random() - 0.5) * 90 * spinBoost;
+      ball.spinZ = 160 * spinBoost;
     } else {
       ball.spinType = 'sidespin';
-      ball.spin = (Math.random() < 0.5 ? -1 : 1) * (170 + Math.random() * 110);
-      ball.spinZ = 0;
+      ball.spin = (Math.random() < 0.5 ? -1 : 1) * (170 + Math.random() * 110) * spinBoost;
+      ball.spinZ = isL2 ? (Math.random() - 0.5) * 120 : 0;
     }
     ball.spinAngle = 0;
     ball.trail = [];
@@ -417,7 +431,7 @@
         ? ball.y + ball.vy * 0.06
         : TABLE_H / 2;
       const diff = targetY - p2.y;
-      const aiMaxSpeed = 365;
+      const aiMaxSpeed = (!twoPlayer && currentLevel === 2) ? 445 : 365;
       const move = Math.max(-aiMaxSpeed * dt, Math.min(aiMaxSpeed * dt, diff * 7.5 * dt));
       p2.y += move;
       p2.vy = (p2.y - prevP2Y) / dt;
@@ -455,21 +469,34 @@
       if (isLeft) {
         returnsMade++;
         updateHud();
-        if (!twoPlayer && returnsMade >= TRAINING_TARGET_RETURNS) {
+        const target = getTargetReturns();
+        if (!twoPlayer && returnsMade >= target) {
           const totalAttempts = returnsMade + returnsMissed;
           const accuracy = totalAttempts === 0 ? 100 : Math.round((returnsMade / totalAttempts) * 100);
           state = 'gameover';
           sfx.win();
-          setStatus('Level 1 Complete!');
-          showOverlay(
-            'TRAINING COMPLETE!',
-            `You made ${returnsMade} returns with ${accuracy}% accuracy — no time limit!`,
-            'RESTART LEVEL 1'
-          );
+          if (currentLevel === 1) {
+            setStatus('Level 1 Complete!');
+            showOverlay(
+              'LEVEL 1 COMPLETE!',
+              `You made ${returnsMade} returns with ${accuracy}% accuracy. Ready for Level 2?`,
+              'START LEVEL 2'
+            );
+          } else {
+            setStatus('Level 2 Complete!');
+            showOverlay(
+              'LEVEL 2 COMPLETE!',
+              `Amazing! ${returnsMade} returns with ${accuracy}% accuracy against faster spins!`,
+              'RESTART LEVEL 2'
+            );
+          }
           return;
         }
       }
-      const rallyBase = Math.min(680, 440 + rallyCount * 16);
+      const isL2 = !twoPlayer && currentLevel === 2;
+      const rallyBase = isL2
+        ? Math.min(820, 560 + rallyCount * 22)
+        : Math.min(680, 440 + rallyCount * 16);
       const shot = pickShotSpeed(rallyBase);
       ball.speed = shot.speed;
       ball.pace = shot.pace;
@@ -478,8 +505,10 @@
       ball.vx = Math.cos(bounceAngle) * ball.speed * dir;
       ball.vy = Math.sin(bounceAngle) * ball.speed;
 
-      const rawSpin = p.vy * 0.58 + rel * 130;
-      ball.spin = Math.max(-320, Math.min(320, rawSpin));
+      const spinMax = isL2 ? 420 : 320;
+      const randomSpinKick = isL2 ? (Math.random() - 0.5) * 190 : 0;
+      const rawSpin = p.vy * 0.58 + rel * 130 + randomSpinKick;
+      ball.spin = Math.max(-spinMax, Math.min(spinMax, rawSpin));
 
       if (Math.abs(p.vy) > 190) {
         ball.spinType = 'sidespin';
@@ -632,7 +661,7 @@
   function drawTable() {
     // Subtle training progress bar along the top edge of the table (1P Training)
     if (!twoPlayer) {
-      const pct = Math.min(1, returnsMade / TRAINING_TARGET_RETURNS);
+      const pct = Math.min(1, returnsMade / getTargetReturns());
       ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
       drawRoundedRect(0, -14, TABLE_W, 5, 3);
       ctx.fill();
@@ -650,12 +679,18 @@
     ctx.fill();
     ctx.restore();
 
-    // Outer table frame
+    // Outer table frame (Blue for Level 1, Deep Emerald for Level 2)
     ctx.save();
     const tableGrad = ctx.createLinearGradient(0, 0, TABLE_W, TABLE_H);
-    tableGrad.addColorStop(0, '#135599');
-    tableGrad.addColorStop(0.5, '#1967b2');
-    tableGrad.addColorStop(1, '#104985');
+    if (!twoPlayer && currentLevel === 2) {
+      tableGrad.addColorStop(0, '#0f4c45');
+      tableGrad.addColorStop(0.5, '#136f63');
+      tableGrad.addColorStop(1, '#0b3b36');
+    } else {
+      tableGrad.addColorStop(0, '#135599');
+      tableGrad.addColorStop(0.5, '#1967b2');
+      tableGrad.addColorStop(1, '#104985');
+    }
     ctx.fillStyle = tableGrad;
     drawRoundedRect(0, 0, TABLE_W, TABLE_H, 8);
     ctx.fill();
@@ -945,8 +980,17 @@
       hideOverlay();
       setStatus('Live rally');
     } else {
+      if (state === 'gameover' && !twoPlayer && currentLevel === 1 && returnsMade >= TRAINING_TARGET_RETURNS) {
+        currentLevel = 2;
+      }
       startMatch();
     }
+  });
+
+  levelBtn.addEventListener('click', () => {
+    currentLevel = currentLevel === 1 ? 2 : 1;
+    updateHud();
+    startMatch();
   });
 
   resetBtn.addEventListener('click', () => {
