@@ -31,6 +31,7 @@
       </div>
 
       <div class="hud-actions">
+        <button id="tips-btn" class="pill-btn" title="Training Tips &amp; Controls">Tips</button>
         <button id="mode-btn" class="pill-btn" title="Switch 1P vs CPU or 2P Local">1P vs CPU</button>
         <button id="mute-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
         <button id="reset-btn" class="pill-btn secondary">Reset</button>
@@ -46,6 +47,22 @@
         <div class="overlay-card">
           <h1 id="overlay-title">TABLE TENNIS</h1>
           <p id="overlay-subtitle">Move mouse, touch, or use W / S &amp; ↑ / ↓</p>
+
+          <div id="training-tips" class="tips-grid">
+            <div class="tip-box">
+              <strong>Speed (Trail Color)</strong>
+              <div class="tip-item"><span class="dot slow"></span> Blue — Slow lob: take your time</div>
+              <div class="tip-item"><span class="dot normal"></span> White — Normal rally pace</div>
+              <div class="tip-item"><span class="dot fast"></span> Orange — Fast shot: react early</div>
+            </div>
+            <div class="tip-box">
+              <strong>Spin (Ball Seam)</strong>
+              <div class="tip-item"><span class="dot topspin"></span> Red — Topspin: dips &amp; bounces low</div>
+              <div class="tip-item"><span class="dot backspin"></span> Cyan — Backspin: floats &amp; bounces high</div>
+              <div class="tip-item"><span class="dot sidespin"></span> Gold — Sidespin: curves left/right</div>
+            </div>
+          </div>
+
           <button id="play-btn" class="play-btn">PLAY MATCH</button>
         </div>
       </div>

@@ -13,6 +13,7 @@
   const resetBtn = document.getElementById('reset-btn');
   const modeBtn = document.getElementById('mode-btn');
   const muteBtn = document.getElementById('mute-btn');
+  const tipsBtn = document.getElementById('tips-btn');
 
   // --- Audio (Web Audio API synth for crisp ping-pong sounds) ---
   let audioCtx = null;
@@ -850,6 +851,28 @@
   muteBtn.addEventListener('click', () => {
     muted = !muted;
     muteBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  tipsBtn.addEventListener('click', () => {
+    if (state === 'playing') {
+      state = 'paused';
+      setStatus('Paused — Training Tips');
+      showOverlay(
+        'TRAINING TIPS',
+        'Aim with paddle position • Move while hitting to add curve spin',
+        'RESUME'
+      );
+    } else if (state === 'paused') {
+      state = 'playing';
+      hideOverlay();
+      setStatus('Live rally');
+    } else if (state === 'menu' || state === 'gameover') {
+      showOverlay(
+        'TRAINING TIPS',
+        'Aim with paddle position • Move while hitting to add curve spin',
+        'PLAY MATCH'
+      );
+    }
   });
 
   window.addEventListener('resize', resize);
