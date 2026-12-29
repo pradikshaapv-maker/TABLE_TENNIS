@@ -18,6 +18,8 @@
   const accuracyPctEl = document.getElementById('accuracy-pct');
   const targetLabelEl = document.getElementById('target-label');
   const levelBtn = document.getElementById('level-btn');
+  const streakCountEl = document.getElementById('streak-count');
+  const bestStreakEl = document.getElementById('best-streak');
 
   // --- Audio (Web Audio API synth for crisp ping-pong sounds) ---
   let audioCtx = null;
@@ -122,6 +124,8 @@
   let rallyCount = 0;
   let returnsMade = 0;
   let returnsMissed = 0;
+  let comboStreak = 0;
+  let bestStreak = 0;
 
   // Subtle visual FX
   const bounceRings = [];
@@ -207,6 +211,8 @@
     const accuracy = totalAttempts === 0 ? 100 : Math.round((returnsMade / totalAttempts) * 100);
     returnsCountEl.textContent = twoPlayer ? returnsMade : `${returnsMade}/${target}`;
     accuracyPctEl.textContent = `${accuracy}%`;
+    streakCountEl.textContent = comboStreak >= 3 ? `${comboStreak} 🔥` : comboStreak;
+    bestStreakEl.textContent = `(Best ${bestStreak})`;
   }
 
   function setStatus(text) {
@@ -271,6 +277,8 @@
     scoreP2 = 0;
     returnsMade = 0;
     returnsMissed = 0;
+    comboStreak = 0;
+    bestStreak = 0;
     p1.y = TABLE_H / 2;
     p2.y = TABLE_H / 2;
     p1.vy = 0;
@@ -291,6 +299,8 @@
     scoreP2 = 0;
     returnsMade = 0;
     returnsMissed = 0;
+    comboStreak = 0;
+    bestStreak = 0;
     p1.y = TABLE_H / 2;
     p2.y = TABLE_H / 2;
     resetBall(-1);
@@ -362,6 +372,7 @@
     } else {
       scoreP2++;
       returnsMissed++;
+      comboStreak = 0;
       serveDir = 1;
       sfx.score(false);
       setStatus(twoPlayer ? 'Point: Player 2!' : 'Point: CPU');
@@ -474,6 +485,17 @@
       rallyCount++;
       if (isLeft) {
         returnsMade++;
+        comboStreak++;
+        if (comboStreak > bestStreak) bestStreak = comboStreak;
+        if (comboStreak === 3 || comboStreak === 5 || comboStreak === 8 || comboStreak === 10) {
+          playTone(660, 0.08, 'triangle', 0.09, 990);
+          spawnFloatingText(
+            TABLE_W / 2 - 58,
+            64,
+            comboStreak >= 8 ? `${comboStreak}x UNSTOPPABLE!` : comboStreak >= 5 ? `${comboStreak}x ON FIRE!` : `${comboStreak}x COMBO!`,
+            comboStreak >= 5 ? '#fbbf24' : '#38bdf8'
+          );
+        }
         updateHud();
         const target = getTargetReturns();
         if (!twoPlayer && returnsMade >= target) {
