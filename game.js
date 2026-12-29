@@ -471,6 +471,7 @@
   // --- Update Loop ---
   function clampPaddle(p) {
     const half = paddleCfg.h / 2;
+    if (!Number.isFinite(p.y)) p.y = TABLE_H / 2;
     if (p.y < half) {
       p.y = half;
       p.vy = 0;
@@ -1070,11 +1071,13 @@
   function updatePointer(clientY) {
     const rect = canvas.getBoundingClientRect();
     const localY = clientY - rect.top;
-    pointerY = (localY - view.offsetY) / view.scale;
+    const rawY = (localY - view.offsetY) / (view.scale || 1);
+    const half = paddleCfg.h / 2;
+    pointerY = Math.max(half, Math.min(TABLE_H - half, Number.isFinite(rawY) ? rawY : TABLE_H / 2));
     pointerActive = true;
   }
 
-  canvas.addEventListener('mousemove', (e) => {
+  window.addEventListener('mousemove', (e) => {
     updatePointer(e.clientY);
   });
 
