@@ -205,7 +205,7 @@
     p2.y = TABLE_H / 2;
     p1.vy = 0;
     p2.vy = 0;
-    serveDir = Math.random() < 0.5 ? 1 : -1;
+    serveDir = -1; // Always serve the opening ball toward the player
     bounceRings.length = 0;
     hitSparks.length = 0;
     resetBall(serveDir);
@@ -220,7 +220,7 @@
     scoreP2 = 0;
     p1.y = TABLE_H / 2;
     p2.y = TABLE_H / 2;
-    resetBall(1);
+    resetBall(-1);
     updateHud();
     state = 'menu';
     setStatus('Ready to serve');
@@ -404,13 +404,13 @@
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
 
-    // Simple gravity for vertical arc
-    ball.vz -= 760 * dt;
+    // Realistic gravity & lively ping-pong bounce on the table surface
+    ball.vz -= 820 * dt;
     ball.z += ball.vz * dt;
     if (ball.z <= 0) {
       ball.z = 0;
-      if (Math.abs(ball.vz) > 70) {
-        ball.vz = -ball.vz * 0.68;
+      if (Math.abs(ball.vz) > 65) {
+        ball.vz = -ball.vz * 0.78;
         sfx.bounce();
         spawnBounceRing(ball.x, ball.y);
       } else {
