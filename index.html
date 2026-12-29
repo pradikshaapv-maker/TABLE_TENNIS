@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Table Tennis</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="arena">
+    <!-- Top Scoreboard -->
+    <header class="hud">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>TABLE TENNIS</span>
+      </div>
+
+      <div class="scoreboard" aria-label="Scoreboard">
+        <div class="player-score p1">
+          <span class="label">PLAYER</span>
+          <span class="score" id="p1-score">0</span>
+        </div>
+        <div class="divider">
+          <span class="target-label">FIRST TO 11</span>
+          <span class="dash">—</span>
+        </div>
+        <div class="player-score p2">
+          <span class="score" id="p2-score">0</span>
+          <span class="label" id="p2-label">CPU</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="mode-btn" class="pill-btn" title="Switch 1P vs CPU or 2P Local">1P vs CPU</button>
+        <button id="mute-btn" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="reset-btn" class="pill-btn secondary">Reset</button>
+      </div>
+    </header>
+
+    <!-- Main Playing Court -->
+    <main class="court-wrap">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Minimal Start / Match Over Overlay -->
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <h1 id="overlay-title">TABLE TENNIS</h1>
+          <p id="overlay-subtitle">Move mouse, touch, or use W / S &amp; ↑ / ↓</p>
+          <button id="play-btn" class="play-btn">PLAY MATCH</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Controls Hint -->
+    <footer class="footer-bar">
+      <span><strong>Controls:</strong> Mouse / Touch or W / S / ↑ / ↓</span>
+      <span class="sep">•</span>
+      <span><strong>Serve / Pause:</strong> Space</span>
+      <span class="sep">•</span>
+      <span id="status-text">Ready to serve</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
