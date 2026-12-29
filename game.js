@@ -16,6 +16,7 @@
   const tipsBtn = document.getElementById('tips-btn');
   const returnsCountEl = document.getElementById('returns-count');
   const accuracyPctEl = document.getElementById('accuracy-pct');
+  const targetLabelEl = document.getElementById('target-label');
 
   // --- Audio (Web Audio API synth for crisp ping-pong sounds) ---
   let audioCtx = null;
@@ -78,6 +79,7 @@
   const TABLE_W = 900;
   const TABLE_H = 500;
   const WIN_SCORE = 11;
+  const TRAINING_TARGET_RETURNS = 10;
 
   // Derived screen transform
   let view = {
@@ -188,10 +190,11 @@
     p1ScoreEl.textContent = scoreP1;
     p2ScoreEl.textContent = scoreP2;
     p2LabelEl.textContent = twoPlayer ? 'PLAYER 2' : 'CPU';
-    modeBtn.textContent = twoPlayer ? '2P Local' : '1P vs CPU';
+    modeBtn.textContent = twoPlayer ? '2P Local' : '1P Training';
+    targetLabelEl.textContent = twoPlayer ? 'FIRST TO 11' : `LVL 1 • ${TRAINING_TARGET_RETURNS} RETURNS`;
     const totalAttempts = returnsMade + returnsMissed;
     const accuracy = totalAttempts === 0 ? 100 : Math.round((returnsMade / totalAttempts) * 100);
-    returnsCountEl.textContent = returnsMade;
+    returnsCountEl.textContent = twoPlayer ? returnsMade : `${returnsMade}/${TRAINING_TARGET_RETURNS}`;
     accuracyPctEl.textContent = `${accuracy}%`;
   }
 
@@ -447,6 +450,19 @@
       if (isLeft) {
         returnsMade++;
         updateHud();
+        if (!twoPlayer && returnsMade >= TRAINING_TARGET_RETURNS) {
+          const totalAttempts = returnsMade + returnsMissed;
+          const accuracy = totalAttempts === 0 ? 100 : Math.round((returnsMade / totalAttempts) * 100);
+          state = 'gameover';
+          sfx.win();
+          setStatus('Level 1 Complete!');
+          showOverlay(
+            'TRAINING COMPLETE!',
+            `You made ${returnsMade} returns with ${accuracy}% accuracy — no time limit!`,
+            'RESTART LEVEL 1'
+          );
+          return;
+        }
       }
       const rallyBase = Math.min(680, 440 + rallyCount * 16);
       const shot = pickShotSpeed(rallyBase);
