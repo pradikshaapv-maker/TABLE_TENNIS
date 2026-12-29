@@ -156,6 +156,8 @@
     minSpeed: 310,
     maxSpeed: 860,
     pace: 'normal', // 'slow' | 'normal' | 'fast'
+    spin: 0,        // lateral curve acceleration (topspin/sidespin)
+    spinAngle: 0,   // visual rotation angle for seam indicator
     trail: [],
   };
 
@@ -208,6 +210,9 @@
     ball.vx = Math.cos(angle) * ball.speed * dir;
     ball.vy = Math.sin(angle) * ball.speed;
     ball.vz = shot.pace === 'slow' ? 210 : (shot.pace === 'fast' ? 165 : 185);
+    // Add a gentle initial curve on serves
+    ball.spin = (Math.random() - 0.5) * 180;
+    ball.spinAngle = 0;
     ball.trail = [];
     rallyCount = 0;
   }
@@ -415,6 +420,10 @@
       ball.vx = Math.cos(bounceAngle) * ball.speed * dir;
       ball.vy = Math.sin(bounceAngle) * ball.speed;
 
+      // Impart basic spin from paddle movement + off-center contact
+      const rawSpin = p.vy * 0.52 + rel * 110;
+      ball.spin = Math.max(-280, Math.min(280, rawSpin));
+
       // Give the ball a crisp upward arc over the net (higher on slow lobs)
       ball.vz = shot.pace === 'slow' ? 270 : (shot.pace === 'fast' ? 205 : 235);
       ball.z = Math.max(ball.z, 10);
@@ -430,6 +439,11 @@
     if (ball.trail.length > 12) ball.trail.shift();
 
     const prevX = ball.x;
+    // Apply lateral spin curve while travelling
+    ball.vy += ball.spin * dt;
+    ball.spin *= Math.max(0, 1 - dt * 0.45);
+    ball.spinAngle += (ball.spin * 0.04 + 2) * dt;
+
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
 
@@ -440,6 +454,7 @@
       ball.z = 0;
       if (Math.abs(ball.vz) > 65) {
         ball.vz = -ball.vz * 0.78;
+        ball.spin *= 0.85;
         sfx.bounce();
         spawnBounceRing(ball.x, ball.y);
       } else {
@@ -667,6 +682,19 @@
     ctx.arc(ball.x, visualY, visualR, 0, Math.PI * 2);
     ctx.fillStyle = grad;
     ctx.fill();
+
+    // Subtle spinning seam line when ball has spin
+    if (Math.abs(ball.spin) > 40) {
+      ctx.save();
+      ctx.translate(ball.x, visualY);
+      ctx.rotate(ball.spinAngle);
+      ctx.beginPath();
+      ctx.arc(0, 0, visualR * 0.72, -0.7, 0.7);
+      ctx.strokeStyle = 'rgba(220, 120, 40, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Hit sparks
     for (const s of hitSparks) {
