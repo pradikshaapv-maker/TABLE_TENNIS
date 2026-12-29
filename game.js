@@ -244,12 +244,12 @@
     const spinBoost = isL2 ? 1.45 : 1;
     if (serveRoll < 0.35) {
       ball.spinType = 'topspin';
-      ball.spin = (Math.random() - 0.5) * 90 * spinBoost;
-      ball.spinZ = -180 * spinBoost;
+      ball.spin = (Math.random() - 0.5) * 110 * spinBoost;
+      ball.spinZ = -320 * spinBoost;
     } else if (serveRoll < 0.65) {
       ball.spinType = 'backspin';
-      ball.spin = (Math.random() - 0.5) * 90 * spinBoost;
-      ball.spinZ = 160 * spinBoost;
+      ball.spin = (Math.random() - 0.5) * 110 * spinBoost;
+      ball.spinZ = 250 * spinBoost;
     } else {
       ball.spinType = 'sidespin';
       ball.spin = (Math.random() < 0.5 ? -1 : 1) * (170 + Math.random() * 110) * spinBoost;
@@ -514,13 +514,13 @@
 
       if (Math.abs(p.vy) > 190) {
         ball.spinType = 'sidespin';
-        ball.spinZ = -60;
-      } else if (rel > 0.25) {
+        ball.spinZ = -80;
+      } else if (rel > 0.22) {
         ball.spinType = 'topspin';
-        ball.spinZ = -210; // dips faster, sharper forward kick
-      } else if (rel < -0.25) {
+        ball.spinZ = isL2 ? -420 : -340; // strong downward dip & fast forward kick
+      } else if (rel < -0.22) {
         ball.spinType = 'backspin';
-        ball.spinZ = 175;  // floats longer, softer bounce
+        ball.spinZ = isL2 ? 320 : 260;   // strong floating lift & higher bounce
       } else {
         ball.spinType = 'flat';
         ball.spinZ = 0;
@@ -584,12 +584,17 @@
     if (ball.z <= 0) {
       ball.z = 0;
       if (Math.abs(ball.vz) > 65) {
-        // Spin alters bounce height & lateral angle on contact with the table
-        const restitution = ball.spinType === 'topspin' ? 0.72 : ball.spinType === 'backspin' ? 0.84 : 0.78;
-        ball.vz = Math.min(340, -ball.vz * restitution);
-        ball.vy = Math.max(-maxVy, Math.min(maxVy, ball.vy + ball.spin * 0.12));
-        ball.spin *= 0.82;
-        ball.spinZ *= 0.75;
+        // Stronger topspin/backspin alters bounce height, horizontal speed & direction
+        const restitution = ball.spinType === 'topspin' ? 0.64 : ball.spinType === 'backspin' ? 0.90 : 0.78;
+        ball.vz = Math.min(360, -ball.vz * restitution);
+        if (ball.spinType === 'topspin') {
+          ball.vx = Math.sign(ball.vx) * Math.min(ball.maxSpeed, Math.abs(ball.vx) * 1.07);
+        } else if (ball.spinType === 'backspin') {
+          ball.vx = Math.sign(ball.vx) * Math.max(minVx, Math.abs(ball.vx) * 0.91);
+        }
+        ball.vy = Math.max(-maxVy, Math.min(maxVy, ball.vy + ball.spin * 0.16));
+        ball.spin *= 0.84;
+        ball.spinZ *= 0.78;
         sfx.bounce();
         spawnBounceRing(ball.x, ball.y);
       } else {
